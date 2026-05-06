@@ -50,12 +50,32 @@ def run_single_episode(env, agent):
             break
     return total_reward
 
+def random_search(env, agent, num_samples=10000):
+    """Part 4: sample num_samples weight vectors and keep the best."""
+    best_weights = agent.weights.copy()
+    best_score = -np.inf
+    for _ in range(num_samples):
+        new_weights = np.random.uniform(-1, 1, size=env.observation_space.shape)
+        agent.set_weights(new_weights)
+        score = run_single_episode(env, agent)
+        if score > best_score:
+            best_score = score
+            best_weights = new_weights.copy()
+    agent.set_weights(best_weights)
+    return best_weights, best_score
+
 def train_and_evaluate():
     # יצירת סביבה ללא תצוגה גרפית לטובת מהירות
     env = gym.make('CartPole-v1')
     agent = CustomAgent(env.observation_space)
 
+    # Part 4: 10000-sample random search
+    print("Running random search with 10000 samples...")
+    best_weights, best_score = random_search(env, agent, num_samples=10000)
+    print(f"Best weights: {best_weights}, best score: {best_score}\n")
+
     num_searches = 1000
+    max_episodes_per_search = 10000  # safety cap
     episodes_needed = []
 
     print(f"Starting {num_searches} search experiments...")
@@ -64,7 +84,7 @@ def train_and_evaluate():
         count = 0
         found_solution = False
         
-        while not found_solution:
+        while not found_solution and count < max_episodes_per_search:
             count += 1
             # דגימה אקראית חדשה
             new_weights = np.random.uniform(-1, 1, size=env.observation_space.shape)
@@ -76,6 +96,9 @@ def train_and_evaluate():
                 episodes_needed.append(count)
                 found_solution = True
         
+        if not found_solution:
+            episodes_needed.append(max_episodes_per_search)
+
         if (experiment + 1) % 100 == 0:
             print(f"Completed {experiment + 1}/{num_searches} searches...")
 
